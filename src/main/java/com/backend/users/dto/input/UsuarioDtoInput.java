@@ -1,7 +1,6 @@
 package com.backend.users.dto.input;
 
-import com.backend.users.model.Rol;
-import jakarta.validation.constraints.FutureOrPresent;
+import com.backend.users.entity.Rol;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;

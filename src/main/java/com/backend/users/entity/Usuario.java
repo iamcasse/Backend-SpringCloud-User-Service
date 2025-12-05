@@ -1,4 +1,4 @@
-package com.backend.users.model;
+package com.backend.users.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

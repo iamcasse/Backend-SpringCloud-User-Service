@@ -1,6 +1,6 @@
 package com.backend.users.repository;
 
-import com.backend.users.model.Rol;
+import com.backend.users.entity.Rol;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

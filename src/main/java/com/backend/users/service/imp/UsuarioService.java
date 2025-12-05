@@ -4,10 +4,10 @@ import com.backend.users.dto.input.UsuarioDtoInput;
 import com.backend.users.dto.output.UsuarioDtoOut;
 import com.backend.users.exception.NotFoundResourceException;
 import com.backend.users.exception.UserDuplicateException;
-import com.backend.users.model.Rol;
-import com.backend.users.model.Usuario;
+import com.backend.users.entity.Rol;
+import com.backend.users.entity.Usuario;
 import com.backend.users.repository.IRoleRepository;
-import com.backend.users.repository.IUsuariosRepository;
+import com.backend.users.repository.IUsuarioRepository;
 import com.backend.users.service.IUsuarioService;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -23,12 +23,12 @@ import java.util.List;
 public class UsuarioService implements IUsuarioService {
     private final Logger logger = LoggerFactory.getLogger(UsuarioService.class);
 
-    private final IUsuariosRepository usuariosRepository;
+    private final IUsuarioRepository usuarioRepository;
     private final IRoleRepository rolesRepository;
     private final ModelMapper modelMapper;
 
-    public UsuarioService(IUsuariosRepository usuariosRepository, IRoleRepository rolesRepository, ModelMapper modelMapper) {
-        this.usuariosRepository = usuariosRepository;
+    public UsuarioService(IUsuarioRepository usuarioRepository, IRoleRepository rolesRepository, ModelMapper modelMapper) {
+        this.usuarioRepository = usuarioRepository;
         this.rolesRepository = rolesRepository;
         this.modelMapper = modelMapper;
     }
@@ -38,7 +38,7 @@ public class UsuarioService implements IUsuarioService {
     @Transactional(readOnly = true)
     public List<UsuarioDtoOut> listarUsuarios() {
 
-        List<UsuarioDtoOut> usuariosDtoOut = usuariosRepository.findAll()
+        List<UsuarioDtoOut> usuariosDtoOut = usuarioRepository.findAll()
                 .stream()
                 .map(usuario -> modelMapper.map(usuario, UsuarioDtoOut.class))
                 .toList();
@@ -52,7 +52,7 @@ public class UsuarioService implements IUsuarioService {
     @Transactional
     public UsuarioDtoOut guardarUsuario(UsuarioDtoInput usuario) {
 
-        usuariosRepository.findByUserName(usuario.getUserName()).ifPresent(u -> {
+        usuarioRepository.findByUserName(usuario.getUserName()).ifPresent(u -> {
             throw new UserDuplicateException("El nombre de usuario ya existe: " + usuario.getUserName());
         });
 
@@ -60,7 +60,7 @@ public class UsuarioService implements IUsuarioService {
 
         usuarioAGuardar.setRoles(getRoles(usuario));
         usuarioAGuardar.setCreatedAt(usuario.getCreatedAt() == null ? LocalDate.now() : usuario.getCreatedAt());
-        Usuario usuarioGuardado = usuariosRepository.save(usuarioAGuardar);
+        Usuario usuarioGuardado = usuarioRepository.save(usuarioAGuardar);
         UsuarioDtoOut usuarioDtoOut = modelMapper.map(usuarioGuardado, UsuarioDtoOut.class);
         logger.info("Usuario guardado: " + usuarioDtoOut);
 
@@ -80,7 +80,7 @@ public class UsuarioService implements IUsuarioService {
     @Transactional(readOnly = true)
     public UsuarioDtoOut obtenerUsuarioPorId(Long id) {
 
-        Usuario usuarioBuscado = usuariosRepository.findById(id)
+        Usuario usuarioBuscado = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundResourceException("No hay datos con id: " + id));
         UsuarioDtoOut usuarioDtoOut = modelMapper.map(usuarioBuscado, UsuarioDtoOut.class);
         logger.info("Usuario buscado: " + usuarioDtoOut);
@@ -92,7 +92,7 @@ public class UsuarioService implements IUsuarioService {
     @Transactional
     public UsuarioDtoOut actualizarUsuario(UsuarioDtoInput usuario, Long id) {
 
-        Usuario usuarioExistente = usuariosRepository.findById(id)
+        Usuario usuarioExistente = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundResourceException("No hay datos con id: " + id));
 
         usuarioExistente.setRoles(getRoles(usuario));
@@ -100,7 +100,7 @@ public class UsuarioService implements IUsuarioService {
         usuarioExistente.setUserName(usuario.getUserName());
         usuarioExistente.setPassword(usuario.getPassword());
         usuarioExistente.setEnabled(usuario.getEnabled());
-        Usuario usuarioActualizado = usuariosRepository.save(usuarioExistente);
+        Usuario usuarioActualizado = usuarioRepository.save(usuarioExistente);
         UsuarioDtoOut usuarioDtoOut = modelMapper.map(usuarioActualizado, UsuarioDtoOut.class);
         logger.info("Usuario actualizado: " + usuarioActualizado);
 
@@ -109,12 +109,20 @@ public class UsuarioService implements IUsuarioService {
 
 
     @Override
+    @Transactional
     public void eliminarUsuario(Long id) {
-        Usuario usuarioAEliminar = usuariosRepository.findById(id)
+        Usuario usuarioAEliminar = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundResourceException("No hay datos con id: " + id));
         logger.info("Usuario a eliminar: " + usuarioAEliminar);
-        usuariosRepository.deleteById(id);
+        usuarioRepository.deleteById(id);
         logger.info("Usuario eliminado con id: " + id);
 
     }
+
+    private void configureMapping() {
+        modelMapper.typeMap(Usuario.class, UsuarioDtoOut.class)
+                .addMappings(mapper ->
+                        mapper.map(Usuario::getRoles, UsuarioDtoOut::setRoles));
+    }
+
 }

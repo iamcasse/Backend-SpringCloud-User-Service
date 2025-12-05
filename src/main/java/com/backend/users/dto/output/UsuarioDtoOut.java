@@ -1,6 +1,6 @@
 package com.backend.users.dto.output;
 
-import com.backend.users.model.Rol;
+import com.backend.users.entity.Rol;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
