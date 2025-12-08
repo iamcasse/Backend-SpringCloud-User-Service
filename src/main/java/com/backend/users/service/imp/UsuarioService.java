@@ -2,16 +2,17 @@ package com.backend.users.service.imp;
 
 import com.backend.users.dto.input.UsuarioDtoInput;
 import com.backend.users.dto.output.UsuarioDtoOut;
-import com.backend.users.exception.NotFoundResourceException;
-import com.backend.users.exception.UserDuplicateException;
 import com.backend.users.entity.Rol;
 import com.backend.users.entity.Usuario;
+import com.backend.users.exception.NotFoundResourceException;
+import com.backend.users.exception.UserDuplicateException;
 import com.backend.users.repository.IRoleRepository;
 import com.backend.users.repository.IUsuarioRepository;
 import com.backend.users.service.IUsuarioService;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +26,13 @@ public class UsuarioService implements IUsuarioService {
 
     private final IUsuarioRepository usuarioRepository;
     private final IRoleRepository rolesRepository;
+    private final PasswordEncoder passwordEncoder;
     private final ModelMapper modelMapper;
 
-    public UsuarioService(IUsuarioRepository usuarioRepository, IRoleRepository rolesRepository, ModelMapper modelMapper) {
+    public UsuarioService(IUsuarioRepository usuarioRepository, IRoleRepository rolesRepository, PasswordEncoder passwordEncoder, ModelMapper modelMapper) {
         this.usuarioRepository = usuarioRepository;
         this.rolesRepository = rolesRepository;
+        this.passwordEncoder = passwordEncoder;
         this.modelMapper = modelMapper;
     }
 
@@ -59,6 +62,7 @@ public class UsuarioService implements IUsuarioService {
         Usuario usuarioAGuardar = modelMapper.map(usuario, Usuario.class);
 
         usuarioAGuardar.setRoles(getRoles(usuario));
+        usuarioAGuardar.setPassword(passwordEncoder.encode(usuario.getPassword()));
         usuarioAGuardar.setCreatedAt(usuario.getCreatedAt() == null ? LocalDate.now() : usuario.getCreatedAt());
         Usuario usuarioGuardado = usuarioRepository.save(usuarioAGuardar);
         UsuarioDtoOut usuarioDtoOut = modelMapper.map(usuarioGuardado, UsuarioDtoOut.class);
@@ -98,7 +102,7 @@ public class UsuarioService implements IUsuarioService {
         usuarioExistente.setRoles(getRoles(usuario));
         usuarioExistente.setName(usuario.getName());
         usuarioExistente.setUserName(usuario.getUserName());
-        usuarioExistente.setPassword(usuario.getPassword());
+        usuarioExistente.setPassword(passwordEncoder.encode(usuario.getPassword()));
         usuarioExistente.setEnabled(usuario.getEnabled());
         Usuario usuarioActualizado = usuarioRepository.save(usuarioExistente);
         UsuarioDtoOut usuarioDtoOut = modelMapper.map(usuarioActualizado, UsuarioDtoOut.class);
@@ -119,10 +123,5 @@ public class UsuarioService implements IUsuarioService {
 
     }
 
-    private void configureMapping() {
-        modelMapper.typeMap(Usuario.class, UsuarioDtoOut.class)
-                .addMappings(mapper ->
-                        mapper.map(Usuario::getRoles, UsuarioDtoOut::setRoles));
-    }
 
 }
